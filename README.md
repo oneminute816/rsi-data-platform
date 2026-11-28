@@ -22,18 +22,25 @@ $root = 'E:\大规模skills'
 Set-Location $root
 git clone -b dev_main https://github.com/ymxiong/rsi-flow-visual.git
 git clone https://github.com/oneminute816/rsi-data-platform.git
+git -C "$root\rsi-flow-visual" checkout 43b8f53a7c77cbc6ea5f655820dfbe9336cb4452
 Set-Location "$root\rsi-flow-visual"
+nvm install 14.21.3
 nvm use 14.21.3
+npm install -g yarn@1.22.22
 yarn install
 yarn build
 Test-Path .\dist
 
 Set-Location "$root\rsi-data-platform"
+nvm install 24.21.0
 nvm use 24.21.0
 node -v
+npm install -g pnpm@10.22.0
 pnpm install --strict-peer-dependencies=false
 pnpm dev
 ```
+
+`git checkout` 固定了验证使用的可视化库提交；`Test-Path .\dist` 应返回 `True`。本仓库的 Next.js 页面在 Node 24 下运行。上述是开发服务启动方式，前端代理依赖 `pnpm dev`；静态导出文件本身不包含后端代理。
 
 打开 [http://localhost:3000](http://localhost:3000) 或 [http://localhost:3000/bench](http://localhost:3000/bench)。选题后页面从 [public/cases](public/cases) 载入对应的 `case1–10.json` 三节点画布；仍可手工增删、排序、保存及恢复结构。点击“运行三例”，开发代理将 `/skillTesting-core/*` 转发到本机后端 `33477`；右侧应显示 `rsi-data-spring-boot / JVM / Apache POI 4.1.2` 与三组结果。老师可直接读取 `/cases/case1.json` 至 `/cases/case10.json`，逐题对应的后端请求、结果、原因和浏览器截图见[十题索引](https://github.com/oneminute816/rsi-data-spring-boot/blob/main/CASES.md)。页面需要后端题目接口和十题工作簿；这些不可达时会显示错误。
 
