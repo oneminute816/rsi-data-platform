@@ -35,7 +35,7 @@ pnpm install --strict-peer-dependencies=false
 pnpm dev
 ```
 
-打开 [http://localhost:3000](http://localhost:3000) 或 [http://localhost:3000/bench](http://localhost:3000/bench)。选择题目，按“输入检查 → 题目专用 Skill → 结果检查”添加节点，点击“运行三例”。开发模式将 `/skillTesting-core/*` 转发到本机 `33477`；右侧应显示 `JVM / Apache POI 4.1.2` 与三组结果。停用候选节点后可恢复已保存的画布。页面需要后端题目接口和原版数据；这些不可达时会显示错误，不应视为前端独立完成实验。
+打开 [http://localhost:3000](http://localhost:3000) 或 [http://localhost:3000/bench](http://localhost:3000/bench)。选题后页面从 [public/cases](public/cases) 载入对应的 `case1–10.json` 三节点画布；仍可手工增删、排序、保存及恢复结构。点击“运行三例”，开发代理将 `/skillTesting-core/*` 转发到本机后端 `33477`；右侧应显示 `rsi-data-spring-boot / JVM / Apache POI 4.1.2` 与三组结果。老师可直接读取 `/cases/case1.json` 至 `/cases/case10.json`，逐题对应的后端请求、结果、原因和浏览器截图见[十题索引](https://github.com/oneminute816/rsi-data-spring-boot/blob/main/CASES.md)。页面需要后端题目接口和十题工作簿；这些不可达时会显示错误。
 
 ## 实现与 SDD 审查
 

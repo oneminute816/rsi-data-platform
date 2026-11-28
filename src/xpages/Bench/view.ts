@@ -63,3 +63,27 @@ export function buildView(taskId: string, skills: SkillChoice[]) {
     })),
   };
 }
+
+export type BenchView = ReturnType<typeof buildView>;
+
+export function parseApprovedView(candidate: unknown, taskId: string, requiredSkill: string) {
+  const view = candidate as BenchView;
+  if (!view || view.id !== `spreadsheetbench-${taskId}` ||
+      !Array.isArray(view.elements) || !Array.isArray(view.links)) {
+    throw new Error(`案例 ${taskId} 的画布结构无效`);
+  }
+  const skillIds = view.elements.map((element) => element?.pendant?.data?.detail?.skillId);
+  const requiredOrder = ["validate-input", requiredSkill, "validate-output"];
+  if (skillIds.length !== requiredOrder.length ||
+      skillIds.some((id, index) => id !== requiredOrder[index]) ||
+      view.links.length !== requiredOrder.length - 1 ||
+      view.links.some((link, index) =>
+        link?.fromElementId !== view.elements[index].id ||
+        link?.toElementId !== view.elements[index + 1].id)) {
+    throw new Error(`案例 ${taskId} 的 Skill 顺序或依赖无效`);
+  }
+  return {
+    view,
+    skills: skillIds.map((id) => ({ id, label: skillLabels[id] })),
+  };
+}
