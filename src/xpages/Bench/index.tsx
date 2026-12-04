@@ -32,6 +32,7 @@ type Case = {
 };
 
 type RunReport = { task: Task; cases: Case[]; passed: boolean; executor: string };
+type GeneratedProposal = { case: number; task: string; model: string; order: string[]; reason: string; status: string };
 
 export default function BenchWorkspace() {
   const diagramRef = useRef<any>(null);
@@ -43,6 +44,7 @@ export default function BenchWorkspace() {
   const [caseReload, setCaseReload] = useState(0);
   const [selectedSkill, setSelectedSkill] = useState("");
   const [report, setReport] = useState<RunReport | null>(null);
+  const [proposal, setProposal] = useState<GeneratedProposal | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const task = tasks.find((item) => item.id === taskId);
@@ -86,6 +88,7 @@ export default function BenchWorkspace() {
         setApprovedView(approved.view);
         setSkills(approved.skills);
         setReport(null);
+        setProposal(null);
         setError("");
       })
       .catch((cause) => {
@@ -105,6 +108,7 @@ export default function BenchWorkspace() {
     setSkills([]);
     setSelectedSkill("");
     setReport(null);
+    setProposal(null);
     setError("");
   }
 
@@ -114,6 +118,7 @@ export default function BenchWorkspace() {
     setSkills((previous) => [...previous, { id: selectedSkill, label: skillLabels[selectedSkill] }]);
     setSelectedSkill("");
     setReport(null);
+    setProposal(null);
   }
 
   function moveSkill(index: number, direction: number) {
@@ -124,6 +129,7 @@ export default function BenchWorkspace() {
     setApprovedView(null);
     setSkills(next);
     setReport(null);
+    setProposal(null);
   }
 
   function saveSnapshot() {
@@ -144,6 +150,7 @@ export default function BenchWorkspace() {
       setApprovedView(null);
       setSkills(parsed);
       setReport(null);
+      setProposal(null);
       setError("");
     } catch (cause) {
       setError(String(cause));
@@ -159,6 +166,37 @@ export default function BenchWorkspace() {
     anchor.download = `case${task?.case_number ?? taskId}-edited.json`;
     anchor.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function loadGenerated() {
+    if (!task) return;
+    setCaseLoading(true);
+    setError("");
+    try {
+      const [viewResponse, summaryResponse] = await Promise.all([
+        fetch(`/generated/case${task.case_number}.json`),
+        fetch("/generated/summary.json"),
+      ]);
+      if (!viewResponse.ok || !summaryResponse.ok) {
+        throw new Error("尚无十题全部通过的 LLM 编排结果；请先运行后端仓库的编排脚本");
+      }
+      const candidate: unknown = await viewResponse.json();
+      const summary = await summaryResponse.json() as GeneratedProposal[];
+      const record = summary.find((entry) => entry.case === task.case_number && entry.task === task.id);
+      if (!record || record.status !== "passed") throw new Error("LLM 编排记录与当前题目不一致");
+      const generated = parseApprovedView(candidate, task.id, task.skill);
+      if (generated.skills.some((skill, index) => skill.id !== record.order[index])) {
+        throw new Error("LLM 编排记录与画布节点不一致");
+      }
+      setApprovedView(generated.view);
+      setSkills(generated.skills);
+      setProposal(record);
+      setReport(null);
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setCaseLoading(false);
+    }
   }
 
   async function run() {
@@ -208,15 +246,17 @@ export default function BenchWorkspace() {
               <span className={styles.skillNumber}>{index + 1}</span><span className={styles.skillName}>{skill.label}</span>
               <Button type="text" size="small" icon={<ArrowUpOutlined />} title="上移" aria-label={`上移 ${skill.label}`} disabled={index === 0} onClick={() => moveSkill(index, -1)} />
               <Button type="text" size="small" icon={<ArrowDownOutlined />} title="下移" aria-label={`下移 ${skill.label}`} disabled={index === skills.length - 1} onClick={() => moveSkill(index, 1)} />
-              <Button type="text" size="small" danger icon={<DeleteOutlined />} title="停用 Skill" aria-label={`停用 ${skill.label}`} onClick={() => { setApprovedView(null); setSkills(skills.filter((item) => item.id !== skill.id)); setReport(null); }} />
+              <Button type="text" size="small" danger icon={<DeleteOutlined />} title="停用 Skill" aria-label={`停用 ${skill.label}`} onClick={() => { setApprovedView(null); setSkills(skills.filter((item) => item.id !== skill.id)); setReport(null); setProposal(null); }} />
             </li>)}
           </ol>
           <div className={styles.snapshotActions}>
             <Button icon={<ImportOutlined />} title="重新载入案例 JSON" onClick={() => setCaseReload((value) => value + 1)} disabled={!taskId || loading}>载入案例</Button>
+            <Button onClick={loadGenerated} disabled={!taskId || loading || caseLoading}>载入 LLM 编排</Button>
             <Button icon={<SaveOutlined />} title="保存结构快照" onClick={saveSnapshot}>保存</Button>
             <Button icon={<UndoOutlined />} title="恢复结构快照" onClick={restoreSnapshot}>恢复</Button>
             <Button icon={<DownloadOutlined />} title="导出画布结构" onClick={exportView}>导出</Button>
           </div>
+          {proposal && <p className={styles.proposal}>LLM 建议：{proposal.model}<br />{proposal.order.join(" → ")}<br />理由：{proposal.reason}</p>}
         </aside>
         <section className={styles.canvasArea} aria-label="Skill 画布">
             <div className={styles.canvasToolbar}><span>{task ? `案例 ${task.case_number} · ${taskId}` : "未选择题目"}</span><Button type="primary" icon={<PlayCircleOutlined />} loading={loading || caseLoading} disabled={!skills.length || caseLoading} onClick={run}>运行三例</Button></div>

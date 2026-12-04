@@ -49,3 +49,7 @@ pnpm dev
 `app/page.tsx` 与 `app/bench/page.tsx` 复用同一工作台，`src/xpages/Bench/index.tsx` 组织交互与状态，`view.ts` 生成可视化库所需画布结构；请求复用既有 `flowRunFacade`，没有复制一套接口实现。输入是 `FLOW_RUN` 的 `structure` 字符串，结果为 `result` JSON 字符串。调用失败显示具体错误；画布结构保存在浏览器本地存储，导出操作只生成 JSON 文件。
 
 所给前端 SDD 描述的是 Umi 生成式项目，本仓库实际采用 Next.js 16，因此 `wrapper/actions/flows` 的目录规则不能机械套用。审查采用其中可适用的原则：按真实 flow 契约命名入参与出参，复用接口封装，分开画布结构与页面交互，并处理异步错误。上游 `next.config.ts` 原有 `typescript.ignoreBuildErrors`。本次 `pnpm build` 成功，独立 `pnpm exec tsc --noEmit` 仍报 85 项上游生成模块缺失等错误；`app/bench` 与 `src/xpages/Bench` 没有报错。构建成功不代表全工程类型检查通过。
+
+## 本周 LLM 编排入口
+
+后端仓库的 `scripts/llm-orchestrate.py` 将模型选出的十份通过画布发布到 [public/generated](public/generated)，`summary.json` 记录模型、Skill 顺序、理由和提示词哈希。打开 `/bench`，选题后点击“载入 LLM 编排”，左侧显示该次模型选择，再点击“运行三例”；请求仍走原有 `flowRunFacade` 到 Spring Boot `FLOW_RUN`。通过左侧按钮改动节点后，模型建议标记会清除。生成过程、基线失败和十题 Spring Boot 结果见[后端 README](https://github.com/oneminute816/rsi-data-spring-boot#本周人工结构影响的-llm-编排)。
